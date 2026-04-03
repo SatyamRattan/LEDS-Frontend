@@ -1,0 +1,340 @@
+:host {
+  display: block;
+  min-height: 100vh;
+  background-color: transparent;
+  color: var(--text-main);
+  font-family: 'Inter', system-ui, sans-serif;
+  padding: 40px 20px;
+}
+
+.container {
+  max-width: 900px;
+  margin: 0 auto;
+}
+
+.header {
+  text-align: center;
+  margin-bottom: 40px;
+}
+
+.header h1 {
+  font-size: 2.2rem;
+  font-weight: 700;
+  color: #0f172a;
+  margin-bottom: 8px;
+  letter-spacing: -0.5px;
+}
+
+.header p {
+  color: var(--text-muted);
+  font-size: 1.1rem;
+  margin: 0;
+  font-weight: 500;
+}
+
+.stepper-container {
+  background: var(--glass-bg);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-radius: 20px;
+  overflow: hidden;
+  box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.1), 0 4px 12px -5px rgba(0, 0, 0, 0.05);
+  border: 1px solid var(--glass-border);
+  position: relative;
+  transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+
+.stepper-container:hover {
+  box-shadow: 0 20px 40px -12px rgba(0, 0, 0, 0.15);
+}
+
+::ng-deep .mat-horizontal-stepper-header-container {
+  border-bottom: 1px solid #f1f5f9;
+  padding: 16px 24px !important;
+}
+
+::ng-deep .mat-step-header .mat-step-icon-selected,
+::ng-deep .mat-step-header .mat-step-icon-state-done {
+  background-color: #2563eb !important;
+}
+
+.step-content {
+  padding: 40px;
+}
+
+h3 {
+  font-size: 1.5rem;
+  color: #1e293b;
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+
+.text-muted {
+  color: #64748b;
+  font-size: 0.95rem;
+  margin-bottom: 32px;
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+}
+
+@media (max-width: 640px) {
+  .form-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.full-width {
+  grid-column: span 2;
+}
+
+mat-form-field {
+  width: 100%;
+}
+
+.actions {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 32px;
+  padding-top: 24px;
+  border-top: 1px solid #f1f5f9;
+}
+
+.btn-primary {
+  background: linear-gradient(135deg, var(--primary-blue), #1e40af) !important;
+  color: #ffffff !important;
+  padding: 0 32px !important;
+  border-radius: 10px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.5px;
+  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.2);
+  transition: all 0.3s ease !important;
+}
+
+.btn-primary:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(37, 99, 235, 0.3);
+}
+
+.btn-secondary {
+  color: var(--text-muted) !important;
+  background-color: rgba(248, 250, 252, 0.5) !important;
+  backdrop-filter: blur(4px);
+  border: 1px solid var(--glass-border) !important;
+  border-radius: 10px !important;
+  font-weight: 500 !important;
+  transition: all 0.3s ease !important;
+}
+
+.btn-secondary:hover {
+  background-color: rgba(248, 250, 252, 0.8) !important;
+  border-color: #cbd5e1 !important;
+}
+
+/* Result Card */
+.result-card {
+  text-align: center;
+  padding: 60px 40px;
+}
+
+.status-icon {
+  font-size: 72px;
+  height: 72px;
+  width: 72px;
+  margin-bottom: 24px;
+}
+
+.approved { color: #10b981; }
+.rejected { color: #ef4444; }
+.review { color: #f59e0b; }
+
+.result-card h2 {
+  font-size: 2rem;
+  font-weight: 700;
+  color: #1e293b;
+  margin-bottom: 12px;
+}
+
+.result-card p {
+  color: #64748b;
+  font-size: 1.1rem;
+}
+
+.amount-display {
+  font-size: 3.5rem;
+  font-weight: 800;
+  color: #10b981;
+  margin: 24px 0;
+  letter-spacing: -1px;
+}
+
+.loading-overlay {
+  position: absolute;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(255, 255, 255, 0.8);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 100;
+  backdrop-filter: blur(2px);
+}
+
+.spinner {
+  color: #2563eb;
+  font-weight: 600;
+  font-size: 1.2rem;
+}
+
+/* ── CIBIL Score Card Styles ── */
+.cibil-result-card {
+  border: 1px solid var(--glass-border);
+  border-radius: 20px;
+  padding: 32px 24px;
+  margin: 24px auto;
+  max-width: 420px;
+  background: rgba(255, 255, 255, 0.4);
+  backdrop-filter: blur(10px);
+  box-shadow: 0 8px 32px rgba(31, 38, 135, 0.07);
+}
+
+.cibil-score-circle {
+  width: 120px;
+  height: 120px;
+  border-radius: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.2);
+}
+
+.cibil-score-value {
+  font-size: 2.4rem;
+  font-weight: 800;
+  color: #fff;
+  line-height: 1;
+}
+
+.cibil-score-label {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: rgba(255,255,255,0.85);
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+@keyframes pulse {
+  0% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.15); opacity: 0.7; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+/* ── VKYC Step Styles ── */
+.vkyc-box {
+  width: 100%;
+  max-width: 420px;
+  margin: 0 auto 24px;
+  border-radius: 20px;
+  overflow: hidden;
+  border: 1px solid var(--glass-border);
+  background: rgba(248, 250, 252, 0.4);
+  backdrop-filter: blur(10px);
+  min-height: 280px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 8px 32px rgba(31, 38, 135, 0.05);
+}
+
+.vkyc-idle {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 40px 24px;
+  text-align: center;
+}
+
+.vkyc-icon-idle {
+  font-size: 72px !important;
+  height: 72px !important;
+  width: 72px !important;
+  color: #94a3b8 !important;
+  margin-bottom: 12px;
+}
+
+.vkyc-active {
+  position: relative;
+  width: 100%;
+  background: #000;
+}
+
+.vkyc-feed {
+  width: 100%;
+  display: block;
+  border-radius: 0;
+  transform: scaleX(-1); /* Mirror effect like real webcam */
+  max-height: 280px;
+  object-fit: cover;
+}
+
+.vkyc-overlay {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  display: flex;
+  align-items: center;
+  background: rgba(0,0,0,0.5);
+  padding: 4px 12px;
+  border-radius: 20px;
+}
+
+.vkyc-status-msg {
+  background: rgba(0,0,0,0.6);
+  color: #fff;
+  font-weight: 600;
+  font-size: 0.9rem;
+  margin: 0;
+  padding: 10px 16px;
+  text-align: center;
+}
+
+.vkyc-done {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 40px 24px;
+}
+
+.vkyc-icon-done {
+  font-size: 80px !important;
+  height: 80px !important;
+  width: 80px !important;
+  color: #10b981 !important;
+}
+
+/* Summary Card on Approval */
+.summary-card {
+  background: rgba(255, 255, 255, 0.5) !important;
+  backdrop-filter: blur(8px);
+  border: 1px solid var(--glass-border) !important;
+  border-radius: 16px !important;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.03);
+}
+
+.summary-card span {
+  font-weight: 500;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.step-content, .result-card {
+  animation: fadeIn 0.5s ease-out forwards;
+}

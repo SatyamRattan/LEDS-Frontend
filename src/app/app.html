@@ -1,0 +1,397 @@
+<div class="container">
+  <header class="header">
+    <h1>LEDS</h1>
+    <p>Loan Eligibility & Disbursement System</p>
+  </header>
+
+  <main class="stepper-container">
+    <div *ngIf="loading" class="loading-overlay">
+      <div class="spinner">Processing...</div>
+    </div>
+
+    <mat-stepper #stepper [linear]="true" class="bg-transparent" [hidden]="applicationResult" (selectionChange)="onStepChange($event)">
+      
+      <!-- STEP 1: PAN -->
+      <mat-step [stepControl]="panForm">
+        <ng-template matStepLabel>PAN Verification</ng-template>
+        <div class="step-content">
+          <h3>Personal Details</h3>
+          <p class="text-muted">Enter your PAN to fetch profile details</p>
+          <form [formGroup]="panForm" class="form-grid">
+            <mat-form-field appearance="outline" class="full-width">
+              <mat-label>Permanent Account Number (PAN)</mat-label>
+              <input matInput formControlName="pan" placeholder="ABCDE1234F" (blur)="verifyPan()">
+              <mat-error *ngIf="panForm.get('pan')?.errors?.['pattern']">Invalid PAN format</mat-error>
+              <mat-error *ngIf="panForm.get('pan')?.hasError('notFound')">PAN not found in API registry. Add it via Admin Panel.</mat-error>
+            </mat-form-field>
+
+            <mat-form-field appearance="outline">
+              <mat-label>Full Name (as per PAN)</mat-label>
+              <input matInput formControlName="full_name" readonly>
+            </mat-form-field>
+
+            <mat-form-field appearance="outline">
+              <mat-label>Date of Birth</mat-label>
+              <input matInput formControlName="dob" readonly>
+            </mat-form-field>
+          </form>
+          <div class="actions">
+            <span></span>
+            <button mat-flat-button class="btn-primary" matStepperNext [disabled]="!panForm.get('full_name')?.value">Next</button>
+          </div>
+        </div>
+      </mat-step>
+
+      <!-- STEP 2: Aadhaar -->
+      <mat-step [stepControl]="aadhaarForm">
+        <ng-template matStepLabel>Aadhaar</ng-template>
+        <div class="step-content">
+          <h3>Identity Verification</h3>
+          <p class="text-muted">Enter Aadhaar for address verification</p>
+          <form [formGroup]="aadhaarForm" class="form-grid">
+            <mat-form-field appearance="outline" class="full-width">
+              <mat-label>Aadhaar Number</mat-label>
+              <input matInput formControlName="aadhaar" placeholder="1234 5678 9012" (blur)="verifyAadhaar()">
+              <mat-error *ngIf="aadhaarForm.get('aadhaar')?.errors?.['pattern']">12-digit number required</mat-error>
+              <mat-error *ngIf="aadhaarForm.get('aadhaar')?.hasError('notFound')">Aadhaar not found in API registry.</mat-error>
+            </mat-form-field>
+
+            <mat-form-field appearance="outline" class="full-width">
+              <mat-label>Address</mat-label>
+              <textarea matInput formControlName="address" rows="3" readonly></textarea>
+            </mat-form-field>
+
+            <mat-form-field appearance="outline">
+              <mat-label>Pincode</mat-label>
+              <input matInput formControlName="pincode" readonly>
+            </mat-form-field>
+          </form>
+          <div class="actions">
+            <button mat-button class="btn-secondary" matStepperPrevious>Back</button>
+            <button mat-flat-button class="btn-primary" matStepperNext [disabled]="!aadhaarForm.get('address')?.value">Next</button>
+          </div>
+        </div>
+      </mat-step>
+
+      <!-- STEP 3: Income Details -->
+      <mat-step [stepControl]="incomeForm">
+        <ng-template matStepLabel>Income Profile</ng-template>
+        <div class="step-content">
+          <h3>Employment & Income Details</h3>
+          <p class="text-muted">This helps us assess your loan repayment capacity.</p>
+          <form [formGroup]="incomeForm" class="form-grid">
+
+            <mat-form-field appearance="outline" class="full-width">
+              <mat-label>Monthly Gross Salary (₹)</mat-label>
+              <input matInput type="number" formControlName="monthly_salary" placeholder="e.g. 75000">
+              <mat-error *ngIf="incomeForm.get('monthly_salary')?.hasError('required')">Monthly salary is required</mat-error>
+              <mat-error *ngIf="incomeForm.get('monthly_salary')?.hasError('min')">Must be a positive amount</mat-error>
+            </mat-form-field>
+
+            <mat-form-field appearance="outline">
+              <mat-label>Employment Type</mat-label>
+              <mat-select formControlName="employment_type">
+                <mat-option value="Salaried">Salaried</mat-option>
+                <mat-option value="Self-Employed">Self-Employed</mat-option>
+                <mat-option value="Business Owner">Business Owner</mat-option>
+                <mat-option value="Freelancer">Freelancer</mat-option>
+                <mat-option value="Government Employee">Government Employee</mat-option>
+              </mat-select>
+              <mat-error *ngIf="incomeForm.get('employment_type')?.hasError('required')">Please select your employment type</mat-error>
+            </mat-form-field>
+
+            <mat-form-field appearance="outline">
+              <mat-label>Employer / Company Name</mat-label>
+              <input matInput formControlName="employer_name" placeholder="e.g. Infosys Ltd.">
+              <mat-error *ngIf="incomeForm.get('employer_name')?.hasError('required')">Employer name is required</mat-error>
+            </mat-form-field>
+
+          </form>
+          <div class="actions">
+            <button mat-button class="btn-secondary" matStepperPrevious>Back</button>
+            <button mat-flat-button class="btn-primary" matStepperNext [disabled]="incomeForm.invalid">Next</button>
+          </div>
+        </div>
+      </mat-step>
+
+      <!-- STEP 4: Loan Request -->
+
+      <mat-step [stepControl]="loanForm">
+        <ng-template matStepLabel>Loan Request</ng-template>
+        <div class="step-content">
+          <h3>Application Details</h3>
+          <p class="text-muted">Tell us about your loan requirement</p>
+          <form [formGroup]="loanForm" class="form-grid">
+            <mat-form-field appearance="outline">
+              <mat-label>Loan Amount (INR)</mat-label>
+              <input matInput type="number" formControlName="amount">
+            </mat-form-field>
+
+            <mat-form-field appearance="outline">
+              <mat-label>Tenure (Months)</mat-label>
+              <input matInput type="number" formControlName="tenure">
+            </mat-form-field>
+
+            <mat-form-field appearance="outline" class="full-width">
+              <mat-label>Purpose of Loan</mat-label>
+              <textarea matInput formControlName="purpose" rows="2"></textarea>
+            </mat-form-field>
+          </form>
+          <div class="actions">
+            <button mat-button class="btn-secondary" matStepperPrevious>Back</button>
+            <button mat-flat-button class="btn-primary" matStepperNext [disabled]="loanForm.invalid">Next</button>
+          </div>
+        </div>
+      </mat-step>
+
+      <!-- STEP 5: CIBIL Score Check -->
+      <mat-step>
+        <ng-template matStepLabel>CIBIL Check</ng-template>
+        <div class="step-content" style="text-align: center;">
+          <h3>Credit Score Verification</h3>
+          <p class="text-muted">We verify your CIBIL score before proceeding to Video KYC.</p>
+
+          <!-- Fetch Button (before result) -->
+          <div *ngIf="!cibilResult && !cibilLoading" style="padding: 40px 0;">
+            <mat-icon style="font-size: 72px; height: 72px; width: 72px; color: #94a3b8; margin-bottom: 16px;">assessment</mat-icon>
+            <p style="color: #64748b; margin-bottom: 24px;">Click below to fetch your CIBIL score from the Credit Bureau Simulator.</p>
+            <button mat-flat-button class="btn-primary" (click)="fetchCibilScore()">Fetch My CIBIL Score</button>
+          </div>
+
+          <!-- Loading -->
+          <div *ngIf="cibilLoading" style="padding: 40px 0;">
+            <mat-icon style="font-size: 64px; height: 64px; width: 64px; color: #2563eb; margin-bottom: 16px; animation: pulse 1.5s infinite;">sync</mat-icon>
+            <h4 style="color: #2563eb;">Contacting Credit Bureau...</h4>
+            <p class="text-muted" style="font-size: 0.85rem;">This usually takes 2-3 seconds.</p>
+          </div>
+
+          <!-- Error / Retry UI -->
+          <div *ngIf="cibilResult?.error" style="padding: 30px 20px; background: #fff1f2; border: 1px solid #fda4af; border-radius: 12px; margin: 20px 0;">
+            <mat-icon style="color: #e11d48; font-size: 48px; height: 48px; width: 48px; margin-bottom: 12px;">cloud_off</mat-icon>
+            <h4 style="color: #9f1239; font-weight: 700;">Connection Issue</h4>
+            <p style="color: #be123c; margin-bottom: 20px;">{{ cibilResult.message }}</p>
+            <button mat-flat-button color="warn" (click)="fetchCibilScore()">
+              <mat-icon>refresh</mat-icon> Retry Fetch
+            </button>
+          </div>
+
+          <!-- Result Card (Successful API but maybe ineligible) -->
+          <div *ngIf="cibilResult && !cibilResult.error" class="cibil-result-card"
+               [style.border-color]="cibilResult.verdict_color === 'green' ? '#10b981' : cibilResult.verdict_color === 'orange' ? '#f59e0b' : '#ef4444'">
+
+            <!-- Score display -->
+            <div class="cibil-score-circle"
+                 [style.background]="cibilResult.verdict_color === 'green' ? '#10b981' : cibilResult.verdict_color === 'orange' ? '#f59e0b' : '#ef4444'">
+              <span class="cibil-score-value">{{ cibilResult.cibil_score }}</span>
+              <span class="cibil-score-label">CIBIL</span>
+            </div>
+
+            <h3 [style.color]="cibilResult.verdict_color === 'green' ? '#10b981' : cibilResult.verdict_color === 'orange' ? '#f59e0b' : '#ef4444'"
+                style="font-size: 1.3rem; font-weight: 700; margin: 16px 0 8px;">
+              {{ cibilResult.verdict }} CREDIT
+            </h3>
+            <p style="color: #475569; margin-bottom: 16px;">{{ cibilResult.message }}</p>
+
+            <div style="background: #f1f5f9; border-radius: 8px; padding: 12px; margin-bottom: 20px; font-size: 0.9rem; color: #64748b;">
+              📊 EMI-to-Income Ratio: <strong>{{ cibilResult.emi_ratio }}%</strong>
+              <span *ngIf="cibilResult.emi_ratio > 50" style="color: #ef4444;"> ⚠️ High</span>
+              <span *ngIf="cibilResult.emi_ratio <= 50" style="color: #10b981;"> ✅ Healthy</span>
+            </div>
+
+            <!-- Blocked if not eligible -->
+            <div *ngIf="!cibilResult.eligible" style="background: #fef2f2; border: 1px solid #fca5a5; border-radius: 8px; padding: 16px; margin-bottom: 20px;">
+              <p style="color: #dc2626; font-weight: 600; margin: 0;">Your application cannot proceed. Please improve your CIBIL score and reapply.</p>
+            </div>
+          </div>
+
+          <div class="actions">
+            <button mat-button class="btn-secondary" matStepperPrevious>Back</button>
+            <button mat-flat-button class="btn-primary" matStepperNext
+                    [disabled]="!cibilResult || !cibilResult.eligible">
+              Review Loan Terms
+            </button>
+          </div>
+        </div>
+      </mat-step>
+
+      <!-- STEP 6: Terms & Conditions -->
+      <mat-step [stepControl]="termsForm">
+        <ng-template matStepLabel>Terms & Conditions</ng-template>
+        <div class="step-content">
+          <h3>Loan Agreement</h3>
+          <p class="text-muted">Please review your loan details and agree to the terms.</p>
+
+          <div class="summary-card" style="margin-bottom: 30px; background: rgba(255, 255, 255, 0.5); padding: 24px; border-radius: 16px; border: 1px solid var(--glass-border);">
+            <div style="display: flex; justify-content: space-between; margin-bottom: 12px;">
+              <span style="color: #64748b;">Loan Amount:</span>
+              <span style="font-weight: 700; color: #1e293b;">₹{{ loanForm.get('amount')?.value | number }}</span>
+            </div>
+            <div style="display: flex; justify-content: space-between; margin-bottom: 12px;">
+              <span style="color: #64748b;">Tenure:</span>
+              <span style="font-weight: 700; color: #1e293b;">{{ loanForm.get('tenure')?.value }} Months</span>
+            </div>
+            <div style="display: flex; justify-content: space-between;">
+              <span style="color: #64748b;">Purpose:</span>
+              <span style="font-weight: 700; color: #1e293b;">{{ loanForm.get('purpose')?.value }}</span>
+            </div>
+          </div>
+
+          <form [formGroup]="termsForm" style="margin-bottom: 20px;">
+            <div style="display: flex; align-items: flex-start; gap: 12px; cursor: pointer; padding: 16px; background: rgba(37, 99, 235, 0.05); border-radius: 12px; border: 1px solid rgba(37, 99, 235, 0.1);">
+               <input type="checkbox" id="agreement" formControlName="agreement" style="width: 20px; height: 20px; cursor: pointer; margin-top: 2px;">
+               <label for="agreement" style="color: #1e293b; font-weight: 500; cursor: pointer; line-height: 1.5;">
+                 I hereby confirm that the details provided above are correct, and I agree to the terms and conditions governing this loan application.
+               </label>
+            </div>
+          </form>
+
+          <div class="actions">
+            <button mat-button class="btn-secondary" matStepperPrevious>Back</button>
+            <button mat-flat-button class="btn-primary" matStepperNext [disabled]="termsForm.invalid">Proceed to Video KYC</button>
+          </div>
+        </div>
+      </mat-step>
+
+      <!-- STEP 7: Video KYC -->
+      <mat-step [stepControl]="vkycForm">
+        <ng-template matStepLabel>Video KYC</ng-template>
+        <div class="step-content text-center" style="display: flex; flex-direction: column; align-items: center;">
+          <h3>Live VKYC Verification</h3>
+          <p class="text-muted">A mandatory step to dynamically verify your liveliness.</p>
+          
+          <div class="vkyc-box">
+            <!-- PENDING: Show start button -->
+            <div *ngIf="vkycStatus === 'pending'" class="vkyc-idle">
+              <mat-icon class="vkyc-icon-idle">videocam</mat-icon>
+              <p style="color: #64748b; margin: 12px 0 20px;">Your camera will be activated for live face verification.</p>
+              <button mat-flat-button class="btn-primary" (click)="startVkyc()" [disabled]="vkycForm.invalid">
+                Start Video Connection
+              </button>
+            </div>
+
+            <!-- VERIFYING: Show live camera feed -->
+            <div *ngIf="vkycStatus === 'verifying'" class="vkyc-active">
+              <video #vkycVideo autoplay playsinline muted class="vkyc-feed"></video>
+              <div class="vkyc-overlay">
+                <mat-icon style="color: #38bdf8; font-size: 28px; height: 28px; width: 28px; animation: pulse 1.5s infinite;">fiber_manual_record</mat-icon>
+                <span style="color: #fff; font-weight: 600; margin-left: 8px;">LIVE</span>
+              </div>
+              <p class="vkyc-status-msg">{{ vkycMessage }}</p>
+            </div>
+
+            <!-- COMPLETED: Show success -->
+            <div *ngIf="vkycStatus === 'completed'" class="vkyc-done">
+              <mat-icon class="vkyc-icon-done">verified_user</mat-icon>
+              <h4 style="color: #10b981; font-weight: 700; margin-top: 16px;">{{ vkycMessage }}</h4>
+            </div>
+          </div>
+
+
+          <form [formGroup]="vkycForm" style="margin-bottom: 20px;">
+            <div style="display: flex; align-items: center; justify-content: center; gap: 12px; cursor: pointer;">
+               <input type="checkbox" id="consent" formControlName="consent" style="width: 20px; height: 20px; cursor: pointer;">
+               <label for="consent" style="color: #475569; font-weight: 600; cursor: pointer;">I consent to record my face and location.</label>
+            </div>
+          </form>
+
+          <div class="actions" style="width: 100%;">
+            <button mat-button class="btn-secondary" matStepperPrevious [disabled]="vkycStatus === 'verifying'">Back</button>
+            <button mat-flat-button class="btn-primary" matStepperNext [disabled]="vkycStatus !== 'completed'">Proceed Next</button>
+          </div>
+        </div>
+      </mat-step>
+
+      <!-- STEP 8: Bank Details -->
+      <mat-step [stepControl]="bankForm">
+        <ng-template matStepLabel>Disbursement</ng-template>
+        <div class="step-content">
+          <h3>Bank Verification</h3>
+          <p class="text-muted">Bank accounts used for disbursement</p>
+          <form [formGroup]="bankForm" class="form-grid">
+            <mat-form-field appearance="outline" class="full-width">
+              <mat-label>Account Number</mat-label>
+              <input matInput formControlName="account_no">
+            </mat-form-field>
+
+            <mat-form-field appearance="outline" class="full-width">
+              <mat-label>IFSC Code</mat-label>
+              <input matInput formControlName="ifsc">
+            </mat-form-field>
+          </form>
+
+
+
+          <div class="actions">
+            <button mat-button class="btn-secondary" matStepperPrevious>Back</button>
+            <button mat-flat-button class="btn-primary" (click)="submitApplication()" [disabled]="bankForm.invalid">Submit Application</button>
+          </div>
+        </div>
+      </mat-step>
+
+    </mat-stepper>
+
+    <!-- FINAL RESULT SCREEN -->
+    <div class="result-card" *ngIf="applicationResult">
+      
+      <div *ngIf="applicationResult.status === 'APPROVED'" class="text-success">
+        <mat-icon class="status-icon approved">check_circle</mat-icon>
+        <h2 style="font-size: 2rem; font-weight: 800; margin-bottom: 8px;">Loan Approved!</h2>
+        <p style="color: #64748b; font-size: 1.1rem; margin-bottom: 30px;">
+          Congratulations! Your application has been approved by the <strong>Dynamic Credit Engine</strong>.
+        </p>
+        
+        <!-- Detailed Breakdown -->
+        <div class="summary-card" style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 24px; text-align: left; margin-bottom: 30px; max-width: 500px; margin-left: auto; margin-right: auto;">
+          <div style="display: flex; justify-content: space-between; margin-bottom: 12px; border-bottom: 1px dashed #cbd5e1; padding-bottom: 8px;">
+            <span style="color: #64748b;">Loan ID:</span>
+            <span style="font-weight: 700; color: #1e293b;">#LED{{ applicationResult.loan_id }}</span>
+          </div>
+          
+          <div style="display: flex; justify-content: space-between; margin-bottom: 12px;">
+            <span style="color: #64748b;">Approved Amount:</span>
+            <span style="font-weight: 800; color: #10b981; font-size: 1.2rem;">₹{{ applicationResult.amount | number }}</span>
+          </div>
+          
+          <div style="display: flex; justify-content: space-between; margin-bottom: 12px;">
+            <span style="color: #64748b;">Annual Interest Rate:</span>
+            <span style="font-weight: 700; color: #1e293b;">{{ applicationResult.interest_rate }}% p.a.</span>
+          </div>
+          
+          <div style="display: flex; justify-content: space-between; margin-bottom: 12px;">
+            <span style="color: #64748b;">Tenure:</span>
+            <span style="font-weight: 700; color: #1e293b;">{{ applicationResult.tenure }} Months</span>
+          </div>
+
+          <div style="background: #ecfdf5; border-radius: 8px; padding: 12px; margin-top: 16px; display: flex; align-items: center; gap: 12px;">
+            <mat-icon style="color: #059669;">account_balance</mat-icon>
+            <div>
+              <p style="margin: 0; font-size: 0.8rem; color: #065f46; font-weight: 600;">Disbursement Destination</p>
+              <p style="margin: 0; font-size: 0.9rem; color: #064e3b; font-weight: 700;">Account: ****{{ applicationResult.account_no?.slice(-4) }}</p>
+            </div>
+          </div>
+        </div>
+
+        <p style="color: #475569; font-size: 0.95rem;">
+          Funds will be deposited into your bank account within 2-4 business hours.
+        </p>
+      </div>
+
+      <div *ngIf="applicationResult.status === 'REJECTED'" class="text-danger">
+        <mat-icon class="status-icon rejected">cancel</mat-icon>
+        <h2>Application Rejected</h2>
+        <p *ngIf="applicationResult.message" style="color: #be123c; font-weight: 600; margin-bottom: 8px;">{{ applicationResult.message }}</p>
+      </div>
+
+      <div *ngIf="applicationResult.status === 'REVIEW'" class="text-warning">
+        <mat-icon class="status-icon review">info</mat-icon>
+        <h2>Under Review</h2>
+        <p>Your application requires manual verification of bank statements.</p>
+      </div>
+
+      <div class="actions justify-content-center">
+        <button mat-flat-button class="btn-primary" (click)="applicationResult = null; stepper.reset()">Apply Again</button>
+      </div>
+    </div>
+
+  </main>
+</div>
