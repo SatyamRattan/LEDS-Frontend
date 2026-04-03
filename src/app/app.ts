@@ -1,6 +1,6 @@
 import { Component, inject, ViewChild, ElementRef, ChangeDetectorRef, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { FormBuilder, FormGroup, Validators, ReactiveFormsModule } from '@angular/forms';
+import { FormBuilder, FormGroup, Validators, ReactiveFormsModule, FormsModule } from '@angular/forms';
 import { MatStepperModule, MatStepper } from '@angular/material/stepper';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
@@ -20,7 +20,8 @@ import { LoanService } from './loan.service';
     MatInputModule, 
     MatButtonModule,
     MatIconModule,
-    MatSelectModule
+    MatSelectModule,
+    FormsModule
   ],
   templateUrl: './app.html',
   styleUrls: ['./app.css']
@@ -46,6 +47,19 @@ export class App implements OnDestroy {
 
   applicationResult: any = null;
   loading = false;
+  
+  // OCR State
+  isOcrLoading = false;
+  selectedPanFile: File | null = null;
+  selectedAadhaarFile: File | null = null;
+
+  // MFA State
+  otpSent = false;
+  otpVerified = false;
+  otpLoading = false;
+  maskedPhone = '';
+  otpCode = '';
+  today: Date = new Date();
 
   @ViewChild('stepper') stepper!: MatStepper;
   @ViewChild('vkycVideo') vkycVideo!: ElementRef<HTMLVideoElement>;
@@ -130,6 +144,105 @@ export class App implements OnDestroy {
     }
   }
 
+  // OCR Logic
+  onFileSelected(event: any, type: 'pan' | 'aadhaar') {
+    const file = event.target.files[0];
+    if (file) {
+      if (type === 'pan') this.selectedPanFile = file;
+      else this.selectedAadhaarFile = file;
+    }
+  }
+
+  triggerOCR(type: 'pan' | 'aadhaar') {
+    const file = type === 'pan' ? this.selectedPanFile : this.selectedAadhaarFile;
+    if (!file) {
+      alert(`Please select a ${type.toUpperCase()} image first.`);
+      return;
+    }
+
+    this.isOcrLoading = true;
+    this.cdr.detectChanges();
+
+    this.loanService.performOCR(file, type).subscribe({
+      next: (res) => {
+        if (type === 'pan') {
+          this.panForm.patchValue({
+            pan: res.pan,
+            full_name: res.full_name,
+            dob: res.dob
+          });
+        } else {
+          this.aadhaarForm.patchValue({
+            aadhaar: res.aadhaar,
+            address: res.address,
+            pincode: res.pincode
+          });
+        }
+        this.isOcrLoading = false;
+        alert(res.message);
+        this.cdr.detectChanges();
+      },
+      error: (err) => {
+        this.isOcrLoading = false;
+        alert("OCR Failed: " + (err.error?.error || "Connection error"));
+        this.cdr.detectChanges();
+      }
+    });
+  }
+
+  // MFA Logic
+  requestOTP() {
+    if (this.panForm.invalid || this.otpLoading) return;
+    
+    this.otpLoading = true;
+    this.loanService.sendOTP(this.panForm.value.pan).subscribe({
+      next: (res) => {
+        this.otpSent = true;
+        this.maskedPhone = res.phone;
+        this.otpLoading = false;
+        this.cdr.detectChanges();
+      },
+      error: (err) => {
+        this.otpLoading = false;
+        alert(err.error?.error || "MFA Error: Check if PAN exists in Registry.");
+        this.cdr.detectChanges();
+      }
+    });
+  }
+
+  confirmOTP() {
+    if (!this.otpCode || this.otpLoading) return;
+
+    this.otpLoading = true;
+    const phoneLast4 = this.maskedPhone.slice(-4);
+    this.loanService.verifyOTP(phoneLast4, this.otpCode).subscribe({
+      next: (res) => {
+        this.otpVerified = true;
+        this.otpLoading = false;
+        alert(res.message);
+        this.cdr.detectChanges();
+      },
+      error: (err) => {
+        this.otpLoading = false;
+        alert(err.error?.error || "Invalid OTP");
+        this.cdr.detectChanges();
+      }
+    });
+  }
+
+  // Phase 4: E-Sign / Agreement
+  downloadAgreement() {
+    if (!this.applicationResult?.loan_id) {
+       // If loan not submitted yet, we can't download. 
+       // But user needs to sign BEFORE submission in Step 6.
+       // So we might need a "Preview Agreement" or just use a dummy ID for now.
+       alert("Please submit the application first to generate the final agreement.");
+       return;
+    }
+    const url = `http://localhost:8000/api/agreement/download/${this.applicationResult.loan_id}/`;
+    window.open(url, '_blank');
+  }
+
   onStepChange(event: any) {
     // Step index is 4 for CIBIL Check (0-indexed)
     if (event.selectedIndex === 4 && (!this.cibilResult || this.cibilResult.error)) {
@@ -205,10 +318,20 @@ export class App implements OnDestroy {
 
         // Complete after 5 seconds
         setTimeout(() => {
-          this.stopCamera();
-          this.vkycMessage = 'Face Verified Successfully ✅';
-          this.vkycStatus = 'completed';
-          this.cdr.detectChanges();
+          this.loanService.faceMatch().subscribe({
+            next: (res) => {
+              this.stopCamera();
+              this.vkycMessage = `${res.message} (Score: ${res.match_score * 100}%) ✅`;
+              this.vkycStatus = 'completed';
+              this.cdr.detectChanges();
+            },
+            error: (err) => {
+              this.stopCamera();
+              this.vkycMessage = "Face Matching Failed ❌";
+              this.vkycStatus = 'pending';
+              this.cdr.detectChanges();
+            }
+          });
         }, 5000);
       }, 300);
 

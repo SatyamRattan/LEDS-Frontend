@@ -1,0 +1,133 @@
+<div class="admin-container">
+  <header class="admin-header">
+    <div class="header-left">
+      <h1>Admin Dashboard</h1>
+      <p class="text-muted">Loan Eligibility & Disbursement System Control Panel</p>
+    </div>
+    <div class="header-actions">
+      <button mat-flat-button class="btn-primary" routerLink="/">
+        <mat-icon>home</mat-icon> Back to App
+      </button>
+    </div>
+  </header>
+
+  <!-- Metrics Cards -->
+  <div class="metrics-grid" *ngIf="stats">
+    <div class="metric-card approved">
+      <div class="metric-header">
+        <mat-icon>monetization_on</mat-icon>
+        <span>Total Disbursed</span>
+      </div>
+      <div class="metric-value">₹{{ stats.total_disbursed | number }}</div>
+      <div class="metric-sub">Across {{ stats.count_approved }} approved loans</div>
+    </div>
+
+    <div class="metric-card review">
+      <div class="metric-header">
+        <mat-icon>rate_review</mat-icon>
+        <span>Pending Review</span>
+      </div>
+      <div class="metric-value">{{ stats.count_review }}</div>
+      <div class="metric-sub">Requires manual bank verification</div>
+    </div>
+
+    <div class="metric-card rejected">
+      <div class="metric-header">
+        <mat-icon>cancel</mat-icon>
+        <span>Rejections</span>
+      </div>
+      <div class="metric-value">{{ stats.count_rejected }}</div>
+      <div class="metric-sub">Based on credit policy</div>
+    </div>
+  </div>
+
+  <!-- Application Table -->
+  <div class="table-container glass-card">
+    <div class="table-header">
+      <h2>Recent Applications</h2>
+      <button mat-icon-button (click)="fetchData()"><mat-icon>refresh</mat-icon></button>
+    </div>
+
+    <table mat-table [dataSource]="applications" class="admin-table">
+      <!-- ID Column -->
+      <ng-container matColumnDef="id">
+        <th mat-header-cell *matHeaderCellDef># ID</th>
+        <td mat-cell *matCellDef="let element">#LED{{element.id}}</td>
+      </ng-container>
+
+      <!-- Applicant Column -->
+      <ng-container matColumnDef="applicant">
+        <th mat-header-cell *matHeaderCellDef>Applicant</th>
+        <td mat-cell *matCellDef="let element">
+          <strong>{{element.applicant_details.full_name}}</strong><br>
+          <small class="text-muted">{{element.applicant_details.pan}}</small>
+        </td>
+      </ng-container>
+
+      <!-- Amount Column -->
+      <ng-container matColumnDef="amount">
+        <th mat-header-cell *matHeaderCellDef>Amount</th>
+        <td mat-cell *matCellDef="let element">₹{{element.amount | number}}</td>
+      </ng-container>
+
+      <!-- CIBIL Column -->
+      <ng-container matColumnDef="cibil">
+        <th mat-header-cell *matHeaderCellDef>CIBIL</th>
+        <td mat-cell *matCellDef="let element">
+          <mat-chip-set>
+            <mat-chip [style.background]="element.cibil_score >= 750 ? '#ecfdf5' : '#fff7ed'">
+              {{element.cibil_score}}
+            </mat-chip>
+          </mat-chip-set>
+        </td>
+      </ng-container>
+
+      <!-- Status Column -->
+      <ng-container matColumnDef="status">
+        <th mat-header-cell *matHeaderCellDef>Status</th>
+        <td mat-cell *matCellDef="let element">
+          <span class="status-badge" [ngClass]="element.status.toLowerCase()">
+            {{element.status}}
+          </span>
+        </td>
+      </ng-container>
+
+      <!-- Actions Column -->
+      <ng-container matColumnDef="actions">
+        <th mat-header-cell *matHeaderCellDef>Manual Action</th>
+        <td mat-cell *matCellDef="let element">
+          <div class="action-buttons" *ngIf="element.status === 'REVIEW'">
+            <button mat-icon-button color="primary" (click)="updateStatus(element.id, 'APPROVED')" title="Approve">
+              <mat-icon>check_circle</mat-icon>
+            </button>
+            <button mat-icon-button color="warn" (click)="updateStatus(element.id, 'REJECTED')" title="Reject">
+              <mat-icon>cancel</mat-icon>
+            </button>
+          </div>
+          
+          <div class="action-buttons" *ngIf="element.status === 'APPROVED'">
+            <button mat-flat-button class="btn-primary btn-sm" (click)="disburseLoan(element.id)">
+              <mat-icon>payments</mat-icon> Disburse
+            </button>
+          </div>
+
+          <span *ngIf="element.status === 'DISBURSED'" class="text-success">
+            <mat-icon style="font-size: 18px; width: 18px; height: 18px; vertical-align: middle;">done_all</mat-icon>
+            <small>Funds Released</small>
+          </span>
+
+          <span *ngIf="element.status === 'REJECTED'" class="text-muted"><small>Finalized</small></span>
+          <span *ngIf="element.status === 'PENDING'" class="text-muted"><small>Awaiting Registry</small></span>
+        </td>
+      </ng-container>
+
+      <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+      <tr mat-row *matRowDef="let row; columns: displayedColumns;"></tr>
+    </table>
+
+    <div *ngIf="loading" class="loading-overlay">
+      <mat-icon class="spinning">sync</mat-icon>
+      <p>Updating metrics...</p>
+    </div>
+  </div>
+</div>
