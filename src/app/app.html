@@ -9,7 +9,82 @@
       <div class="spinner">Processing...</div>
     </div>
 
-    <mat-stepper #stepper [linear]="true" class="bg-transparent" [hidden]="applicationResult" (selectionChange)="onStepChange($event)">
+    <!-- PRE-CHECK ELIGIBILITY CALCULATOR (WOW FACTOR) -->
+    <div class="precheck-hero" *ngIf="showPreCheck && !applicationResult">
+      <div class="precheck-content">
+        <div class="hero-badge">FAST & SECURE</div>
+        <h2>See Your <span class="text-gradient">Loan Limit</span> in 30 Seconds</h2>
+        <p class="hero-desc">Enter a few details to calculate your maximum eligible loan amount before starting the official KYC process.</p>
+
+        <form [formGroup]="preCheckForm" class="precheck-form" (ngSubmit)="calculateEligibility()">
+          <div class="precheck-grid">
+            <mat-form-field appearance="outline">
+              <mat-label>Monthly Income (₹)</mat-label>
+              <mat-icon matPrefix>payments</mat-icon>
+              <input matInput type="number" formControlName="monthly_income" placeholder="e.g. 50000">
+              <mat-hint>Minimum ₹10,000</mat-hint>
+            </mat-form-field>
+
+            <mat-form-field appearance="outline">
+              <mat-label>Age</mat-label>
+              <mat-icon matPrefix>cake</mat-icon>
+              <input matInput type="number" formControlName="age" placeholder="25">
+              <mat-hint>18 to 65 years</mat-hint>
+            </mat-form-field>
+
+            <mat-form-field appearance="outline">
+              <mat-label>City</mat-label>
+              <mat-icon matPrefix>location_city</mat-icon>
+              <mat-select formControlName="city">
+                <mat-option *ngFor="let city of cities" [value]="city.name">
+                  {{ city.name }}
+                </mat-option>
+              </mat-select>
+            </mat-form-field>
+          </div>
+
+          <div class="precheck-actions">
+            <button mat-flat-button class="btn-primary-large" type="submit" [disabled]="preCheckForm.invalid || isCalculating">
+              <span *ngIf="!isCalculating">Calculate My Limit</span>
+              <span *ngIf="isCalculating" class="loading-text">
+                <mat-icon class="spinning">sync</mat-icon> Analyzing Profile...
+              </span>
+            </button>
+          </div>
+        </form>
+
+        <!-- Eligibility Result Card (ENHANCED DESIGN) -->
+        <div class="eligibility-result" *ngIf="preCheckResult !== null">
+          <div class="result-glow-layers">
+            <div class="glow-1"></div>
+            <div class="glow-2"></div>
+          </div>
+          
+          <div class="result-inner-premium">
+            <div class="confetti-hint">🎉</div>
+            <p class="result-label-p">YOUR PRE-APPROVED LIMIT</p>
+            
+            <div class="amount-container">
+              <span class="currency-symbol">₹</span>
+              <h1 class="result-amount-v2">{{ preCheckResult | number }}</h1>
+            </div>
+
+            <div class="result-features-v2">
+              <div class="feature-badge"><mat-icon>speed</mat-icon> <span>Instant Approval</span></div>
+              <div class="feature-badge"><mat-icon>percent</mat-icon> <span>10.5% Interest</span></div>
+              <div class="feature-badge"><mat-icon>verified</mat-icon> <span>100% Digital</span></div>
+            </div>
+
+            <button mat-flat-button class="btn-neon-success" (click)="startFullApplication()">
+              Get This Loan Now <mat-icon>bolt</mat-icon>
+            </button>
+            <p class="result-small">Safe & Secure • No Credit Impact</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <mat-stepper #stepper [linear]="true" class="bg-transparent" [hidden]="showPreCheck || applicationResult" (selectionChange)="onStepChange($event)">
       
       <!-- STEP 1: PAN -->
       <mat-step [stepControl]="panForm">

@@ -31,6 +31,24 @@ export class App implements OnDestroy {
   private loanService = inject(LoanService);
   private cdr = inject(ChangeDetectorRef);
 
+  // Pre-Check State
+  preCheckForm: FormGroup;
+  showPreCheck = true;
+  preCheckResult: number | null = null;
+  isCalculating = false;
+  
+  cities = [
+    { name: 'Mumbai', tier: 1 },
+    { name: 'Delhi', tier: 1 },
+    { name: 'Bangalore', tier: 1 },
+    { name: 'Chennai', tier: 1 },
+    { name: 'Hyderabad', tier: 1 },
+    { name: 'Kolkata', tier: 1 },
+    { name: 'Pune', tier: 2 },
+    { name: 'Ahmedabad', tier: 2 },
+    { name: 'Other', tier: 2 }
+  ];
+
   panForm: FormGroup;
   aadhaarForm: FormGroup;
   loanForm: FormGroup;
@@ -67,6 +85,12 @@ export class App implements OnDestroy {
   private cameraStream: MediaStream | null = null;
 
   constructor() {
+    this.preCheckForm = this.fb.group({
+      monthly_income: ['', [Validators.required, Validators.min(10000)]],
+      age: ['', [Validators.required, Validators.min(18), Validators.max(65)]],
+      city: ['', Validators.required]
+    });
+
     this.panForm = this.fb.group({
       pan: ['', [Validators.required, Validators.pattern('[A-Z]{5}[0-9]{4}[A-Z]{1}')]],
       full_name: [''],
@@ -104,6 +128,50 @@ export class App implements OnDestroy {
     this.termsForm = this.fb.group({
       agreement: [false, Validators.requiredTrue]
     });
+  }
+
+  calculateEligibility() {
+    if (this.preCheckForm.invalid) return;
+
+    this.isCalculating = true;
+    this.preCheckResult = null;
+    this.cdr.detectChanges();
+
+    // Simulating API Latency for "Wow Factor" effect
+    setTimeout(() => {
+      const { monthly_income, age, city } = this.preCheckForm.value;
+      
+      // Eligibility Algorithm: Base 10x Monthly Income
+      let limit = monthly_income * 10;
+
+      // Age Boost: Users 25-45 are "Prime Earning" years
+      if (age >= 25 && age <= 45) {
+        limit *= 1.25;
+      } else if (age > 55) {
+        limit *= 0.8;
+      }
+
+      // City Multiplier: Tier 1 gets 10% boost
+      const selectedCity = this.cities.find(c => c.name === city);
+      if (selectedCity?.tier === 1) {
+        limit *= 1.1;
+      }
+
+      this.preCheckResult = Math.floor(limit);
+      this.isCalculating = false;
+      this.cdr.detectChanges();
+    }, 1500);
+  }
+
+  startFullApplication() {
+    this.showPreCheck = false;
+    
+    // Auto-fill Income Profile with value from Pre-Check
+    this.incomeForm.patchValue({
+      monthly_salary: this.preCheckForm.value.monthly_income
+    });
+    
+    this.cdr.detectChanges();
   }
 
   verifyPan() {
